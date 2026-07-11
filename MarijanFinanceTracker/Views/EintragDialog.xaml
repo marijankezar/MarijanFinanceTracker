@@ -22,18 +22,18 @@
                    Margin="0,0,0,20"/>
 
         <!-- Formular -->
-        <StackPanel Grid.Row="1" Spacing="14">
+        <StackPanel Grid.Row="1">
 
-            <StackPanel>
+            <StackPanel Margin="0,0,0,14">
                 <TextBlock Text="Bezeichnung" FontSize="13" FontWeight="SemiBold"
                            Foreground="{DynamicResource TextSekundaerBrush}"
                            Margin="0,0,0,6"/>
                 <TextBox x:Name="BezeichnungBox"
                          Style="{StaticResource ModernTextBox}"
-                         PlaceholderText="z.B. Lebensmittel REWE"/>
+                         Tag="z.B. Lebensmittel REWE"/>
             </StackPanel>
 
-            <Grid>
+            <Grid Margin="0,0,0,14">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="16"/>
@@ -46,7 +46,7 @@
                                Margin="0,0,0,6"/>
                     <TextBox x:Name="BetragBox"
                              Style="{StaticResource ModernTextBox}"
-                             PlaceholderText="0,00"/>
+                             Tag="0,00"/>
                 </StackPanel>
 
                 <StackPanel Grid.Column="2">

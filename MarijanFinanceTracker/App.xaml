@@ -56,19 +56,40 @@
                 <Setter Property="BorderThickness" Value="1"/>
                 <Setter Property="Padding" Value="10,8"/>
                 <Setter Property="FontSize" Value="14"/>
+                <Setter Property="VerticalContentAlignment" Value="Center"/>
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="TextBox">
-                            <Border Background="{TemplateBinding Background}"
+                            <Border x:Name="RootBorder"
+                                    Background="{TemplateBinding Background}"
                                     BorderBrush="{TemplateBinding BorderBrush}"
                                     BorderThickness="{TemplateBinding BorderThickness}"
                                     CornerRadius="8"
                                     Padding="{TemplateBinding Padding}">
-                                <ScrollViewer x:Name="PART_ContentHost"/>
+                                <Grid>
+                                    <!-- Placeholder via Tag-Property -->
+                                    <TextBlock x:Name="Placeholder"
+                                               Text="{TemplateBinding Tag}"
+                                               Foreground="{DynamicResource TextSekundaerBrush}"
+                                               IsHitTestVisible="False"
+                                               Opacity="0.6"
+                                               VerticalAlignment="Center"
+                                               Visibility="Collapsed"/>
+                                    <ScrollViewer x:Name="PART_ContentHost"
+                                                  VerticalAlignment="Center"/>
+                                </Grid>
                             </Border>
                             <ControlTemplate.Triggers>
+                                <!-- Placeholder zeigen wenn leer und nicht fokussiert -->
+                                <MultiTrigger>
+                                    <MultiTrigger.Conditions>
+                                        <Condition Property="Text" Value=""/>
+                                        <Condition Property="IsFocused" Value="False"/>
+                                    </MultiTrigger.Conditions>
+                                    <Setter TargetName="Placeholder" Property="Visibility" Value="Visible"/>
+                                </MultiTrigger>
                                 <Trigger Property="IsFocused" Value="True">
-                                    <Setter Property="BorderBrush"
+                                    <Setter TargetName="RootBorder" Property="BorderBrush"
                                             Value="{DynamicResource EingabeFokusBrush}"/>
                                 </Trigger>
                             </ControlTemplate.Triggers>

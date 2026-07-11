@@ -21,7 +21,7 @@
                 <TextBox Grid.Column="0"
                          Style="{StaticResource ModernTextBox}"
                          Text="{Binding Suchtext, UpdateSourceTrigger=PropertyChanged}"
-                         PlaceholderText="Suchen nach Bezeichnung oder Kategorie..."
+                         Tag="Suchen nach Bezeichnung oder Kategorie..."
                          Margin="0,0,16,0"/>
 
                 <!-- Aktionsbuttons -->
