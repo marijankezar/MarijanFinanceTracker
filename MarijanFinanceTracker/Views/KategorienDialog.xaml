@@ -48,7 +48,7 @@
             <TextBox x:Name="NeueKategorieBox"
                      Grid.Column="0"
                      Style="{StaticResource ModernTextBox}"
-                     PlaceholderText="Neue Kategorie..."/>
+                     Tag="Neue Kategorie..."/>
             <Button Grid.Column="2" Content="Hinzufügen"
                     Style="{StaticResource FlatButton}"
                     Click="Hinzufuegen_Click"/>
