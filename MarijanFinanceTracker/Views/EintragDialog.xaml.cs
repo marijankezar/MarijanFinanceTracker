@@ -55,7 +55,7 @@ public partial class EintragDialog : Window
         }
 
         if (!decimal.TryParse(BetragBox.Text.Replace(",", "."),
-            NumberStyles.Decimal, CultureInfo.InvariantCulture, out decimal betrag) || betrag <= 0)
+            NumberStyles.Any, CultureInfo.InvariantCulture, out decimal betrag) || betrag <= 0)
         {
             FehlerText.Text = "Bitte einen gültigen Betrag eingeben (z.B. 12,50).";
             FehlerText.Visibility = Visibility.Visible;
