@@ -1,0 +1,24 @@
+## Visual Studio / .NET
+bin/
+obj/
+*.user
+.vs/
+*.suo
+*.userprefs
+*.DotSettings.user
+
+## NuGet
+packages/
+*.nupkg
+project.lock.json
+
+## Build
+[Rr]elease/
+[Dd]ebug/
+x64/
+x86/
+
+## OS
+.DS_Store
+Thumbs.db
+desktop.ini

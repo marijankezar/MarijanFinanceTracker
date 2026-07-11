@@ -1,0 +1,36 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Hintergrundfarben -->
+    <SolidColorBrush x:Key="HintergrundBrush" Color="#0F0F1A"/>
+    <SolidColorBrush x:Key="KarteHintergrundBrush" Color="#1A1A2E"/>
+    <SolidColorBrush x:Key="NavHintergrundBrush" Color="#0D0D1A"/>
+
+    <!-- Textfarben -->
+    <SolidColorBrush x:Key="TextPrimaerBrush" Color="#F1F5F9"/>
+    <SolidColorBrush x:Key="TextSekundaerBrush" Color="#94A3B8"/>
+    <SolidColorBrush x:Key="TextHellBrush" Color="#FFFFFF"/>
+
+    <!-- Akzentfarben -->
+    <SolidColorBrush x:Key="AkzentBrush" Color="#818CF8"/>
+    <SolidColorBrush x:Key="AkzentHoverBrush" Color="#6366F1"/>
+    <SolidColorBrush x:Key="EinnahmenBrush" Color="#34D399"/>
+    <SolidColorBrush x:Key="AusgabenBrush" Color="#F87171"/>
+    <SolidColorBrush x:Key="PositivBrush" Color="#34D399"/>
+    <SolidColorBrush x:Key="NegativBrush" Color="#F87171"/>
+
+    <!-- Rahmen & Trenner -->
+    <SolidColorBrush x:Key="RahmenBrush" Color="#2D2D44"/>
+    <SolidColorBrush x:Key="TrennerBrush" Color="#1E1E30"/>
+
+    <!-- Eingabefelder -->
+    <SolidColorBrush x:Key="EingabeHintergrundBrush" Color="#16162A"/>
+    <SolidColorBrush x:Key="EingabeRahmenBrush" Color="#2D2D44"/>
+    <SolidColorBrush x:Key="EingabeFokusBrush" Color="#818CF8"/>
+
+    <!-- Tabelle -->
+    <SolidColorBrush x:Key="TabelleZeileAlternativBrush" Color="#16162A"/>
+    <SolidColorBrush x:Key="TabelleHeaderBrush" Color="#13132A"/>
+    <SolidColorBrush x:Key="TabelleAuswahlBrush" Color="#252545"/>
+
+</ResourceDictionary>
