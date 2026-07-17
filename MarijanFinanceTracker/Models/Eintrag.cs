@@ -1,4 +1,5 @@
 using System;
+using MarijanFinanceTracker.Helpers;
 
 namespace MarijanFinanceTracker.Models;
 
@@ -15,4 +16,5 @@ public class Eintrag
     public string DatumFormatiert => Datum.ToString("dd.MM.yyyy");
     public string UhrzeitFormatiert => Datum.ToString("HH:mm");
     public string BetragFormatiert => $"{Betrag:F2} €";
+    public string KategorieAnzeige => KategorieHelper.AnzeigeName(Kategorie);
 }

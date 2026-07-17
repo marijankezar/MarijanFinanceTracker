@@ -1,36 +1,65 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- Hintergrundfarben -->
-    <SolidColorBrush x:Key="HintergrundBrush" Color="#F5F7FA"/>
+    <!-- Hintergrundfarben: kühles, leicht bläuliches Weiß statt neutralem Grau -->
+    <SolidColorBrush x:Key="HintergrundBrush" Color="#F1F8FA"/>
     <SolidColorBrush x:Key="KarteHintergrundBrush" Color="#FFFFFF"/>
-    <SolidColorBrush x:Key="NavHintergrundBrush" Color="#1E1E2E"/>
+    <SolidColorBrush x:Key="NavHintergrundBrush" Color="#082436"/>
+
+    <!-- Sidebar: tiefes Petrol/Navy statt Violett – Anklang an PostgreSQL-Blau -->
+    <LinearGradientBrush x:Key="SidebarGradientBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#0E3A52" Offset="0"/>
+        <GradientStop Color="#071D2C" Offset="1"/>
+    </LinearGradientBrush>
+
+    <!-- Sidebar (dunkel, unabhängig vom Light/Dark-Theme des Hauptinhalts) -->
+    <SolidColorBrush x:Key="SidebarTextSekundaerBrush" Color="#8FB8C9"/>
+    <SolidColorBrush x:Key="SidebarStatusTextBrush" Color="#5C8A9C"/>
+    <SolidColorBrush x:Key="SidebarKarteBrush" Color="#1A5EEAF2"/>
+    <SolidColorBrush x:Key="SidebarTrennerBrush" Color="#2005E6E0"/>
 
     <!-- Textfarben -->
-    <SolidColorBrush x:Key="TextPrimaerBrush" Color="#1A1A2E"/>
-    <SolidColorBrush x:Key="TextSekundaerBrush" Color="#6B7280"/>
+    <SolidColorBrush x:Key="TextPrimaerBrush" Color="#0B2534"/>
+    <SolidColorBrush x:Key="TextSekundaerBrush" Color="#5B7A87"/>
     <SolidColorBrush x:Key="TextHellBrush" Color="#FFFFFF"/>
 
-    <!-- Akzentfarben -->
-    <SolidColorBrush x:Key="AkzentBrush" Color="#6366F1"/>
-    <SolidColorBrush x:Key="AkzentHoverBrush" Color="#4F46E5"/>
+    <!-- Akzentfarben: Türkis → Dunkelblau, peppig aber dezent -->
+    <SolidColorBrush x:Key="AkzentBrush" Color="#06B6D4"/>
+    <SolidColorBrush x:Key="AkzentHoverBrush" Color="#0891B2"/>
     <SolidColorBrush x:Key="EinnahmenBrush" Color="#10B981"/>
     <SolidColorBrush x:Key="AusgabenBrush" Color="#EF4444"/>
     <SolidColorBrush x:Key="PositivBrush" Color="#10B981"/>
     <SolidColorBrush x:Key="NegativBrush" Color="#EF4444"/>
 
+    <LinearGradientBrush x:Key="AkzentGradientBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#06E6D4" Offset="0"/>
+        <GradientStop Color="#0F62D6" Offset="1"/>
+    </LinearGradientBrush>
+
     <!-- Rahmen & Trenner -->
-    <SolidColorBrush x:Key="RahmenBrush" Color="#E5E7EB"/>
-    <SolidColorBrush x:Key="TrennerBrush" Color="#F3F4F6"/>
+    <SolidColorBrush x:Key="RahmenBrush" Color="#DCE8EC"/>
+    <SolidColorBrush x:Key="TrennerBrush" Color="#EEF5F7"/>
 
     <!-- Eingabefelder -->
-    <SolidColorBrush x:Key="EingabeHintergrundBrush" Color="#F9FAFB"/>
-    <SolidColorBrush x:Key="EingabeRahmenBrush" Color="#D1D5DB"/>
-    <SolidColorBrush x:Key="EingabeFokusBrush" Color="#6366F1"/>
+    <SolidColorBrush x:Key="EingabeHintergrundBrush" Color="#F7FBFC"/>
+    <SolidColorBrush x:Key="EingabeRahmenBrush" Color="#C7DCE2"/>
+    <SolidColorBrush x:Key="EingabeFokusBrush" Color="#06B6D4"/>
+    <DropShadowEffect x:Key="FokusGlowEffect" Color="#06B6D4" Opacity="0.35"
+                       BlurRadius="10" ShadowDepth="0"/>
 
     <!-- Tabelle -->
-    <SolidColorBrush x:Key="TabelleZeileAlternativBrush" Color="#F9FAFB"/>
-    <SolidColorBrush x:Key="TabelleHeaderBrush" Color="#F3F4F6"/>
-    <SolidColorBrush x:Key="TabelleAuswahlBrush" Color="#EEF2FF"/>
+    <SolidColorBrush x:Key="TabelleZeileAlternativBrush" Color="#E5F4F6"/>
+    <SolidColorBrush x:Key="TabelleHeaderBrush" Color="#EAF4F6"/>
+    <SolidColorBrush x:Key="TabelleAuswahlBrush" Color="#DDF3F5"/>
+    <SolidColorBrush x:Key="TabelleHoverBrush" Color="#CBEBEF"/>
+
+    <!-- Wochentag-Einfärbung: Mo-Fr türkis (leicht -> kräftiger), Sa dezent grün, So kräftiger grün -->
+    <SolidColorBrush x:Key="WochentagMontagBrush" Color="#E6F7F6"/>
+    <SolidColorBrush x:Key="WochentagDienstagBrush" Color="#D9F2F0"/>
+    <SolidColorBrush x:Key="WochentagMittwochBrush" Color="#C7EBE8"/>
+    <SolidColorBrush x:Key="WochentagDonnerstagBrush" Color="#B2E3DF"/>
+    <SolidColorBrush x:Key="WochentagFreitagBrush" Color="#98D8D2"/>
+    <SolidColorBrush x:Key="WochentagSamstagBrush" Color="#E6F4E8"/>
+    <SolidColorBrush x:Key="WochentagSonntagBrush" Color="#CBE9D2"/>
 
 </ResourceDictionary>

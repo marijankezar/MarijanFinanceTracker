@@ -18,7 +18,7 @@
 
         <!-- ===== SIDEBAR ===== -->
         <Border Grid.Column="0"
-                Background="{DynamicResource NavHintergrundBrush}">
+                Background="{DynamicResource SidebarGradientBrush}">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -28,39 +28,47 @@
 
                 <!-- Logo / App-Name -->
                 <StackPanel Grid.Row="0" Margin="20,32,20,24">
-                    <TextBlock Text="💰" FontSize="36" HorizontalAlignment="Center"
+                    <TextBlock Text="💳" FontSize="36" HorizontalAlignment="Center"
                                Margin="0,0,0,8"/>
                     <TextBlock Text="Marijan" FontSize="18" FontWeight="Bold"
                                Foreground="White" HorizontalAlignment="Center"/>
                     <TextBlock Text="Finance Tracker" FontSize="12"
-                               Foreground="#94A3B8" HorizontalAlignment="Center"/>
+                               Foreground="{DynamicResource SidebarTextSekundaerBrush}"
+                               HorizontalAlignment="Center"/>
                 </StackPanel>
 
                 <!-- Jahresbilanz-Karte -->
                 <Border Grid.Row="1" VerticalAlignment="Top" Margin="16,0,16,0"
-                        Background="#FFFFFF18" CornerRadius="10" Padding="16">
+                        Background="{DynamicResource SidebarKarteBrush}"
+                        BorderBrush="{DynamicResource AkzentGradientBrush}"
+                        BorderThickness="3,0,0,0"
+                        CornerRadius="10" Padding="16">
                     <StackPanel>
                         <TextBlock Text="Jahresbilanz" FontSize="12" FontWeight="SemiBold"
-                                   Foreground="#94A3B8" Margin="0,0,0,12"/>
+                                   Foreground="{DynamicResource SidebarTextSekundaerBrush}"
+                                   Margin="0,0,0,12"/>
 
                         <StackPanel Margin="0,0,0,8">
-                            <TextBlock Text="Einnahmen" FontSize="11" Foreground="#94A3B8"/>
+                            <TextBlock Text="Einnahmen" FontSize="11"
+                                       Foreground="{DynamicResource SidebarTextSekundaerBrush}"/>
                             <TextBlock x:Name="JahresEinnahmenText"
                                        FontSize="16" FontWeight="Bold"
                                        Foreground="{DynamicResource EinnahmenBrush}"/>
                         </StackPanel>
 
                         <StackPanel Margin="0,0,0,8">
-                            <TextBlock Text="Ausgaben" FontSize="11" Foreground="#94A3B8"/>
+                            <TextBlock Text="Ausgaben" FontSize="11"
+                                       Foreground="{DynamicResource SidebarTextSekundaerBrush}"/>
                             <TextBlock x:Name="JahresAusgabenText"
                                        FontSize="16" FontWeight="Bold"
                                        Foreground="{DynamicResource AusgabenBrush}"/>
                         </StackPanel>
 
-                        <Border Height="1" Background="#FFFFFF20" Margin="0,8,0,8"/>
+                        <Border Height="1" Background="{DynamicResource SidebarTrennerBrush}" Margin="0,8,0,8"/>
 
                         <StackPanel>
-                            <TextBlock Text="Saldo" FontSize="11" Foreground="#94A3B8"/>
+                            <TextBlock Text="Saldo" FontSize="11"
+                                       Foreground="{DynamicResource SidebarTextSekundaerBrush}"/>
                             <TextBlock x:Name="JahresSaldoText"
                                        FontSize="20" FontWeight="Bold" Foreground="White"/>
                         </StackPanel>
@@ -69,13 +77,7 @@
 
                 <!-- Unterbereich: Aktionen -->
                 <StackPanel Grid.Row="2" Margin="16,16,16,24">
-                    <Button Content="Kategorien" Style="{StaticResource FlatButton}"
-                            Background="#FFFFFF18"
-                            Command="{Binding KategorienVerwaltenCommand}"
-                            HorizontalAlignment="Stretch"
-                            Margin="0,0,0,8"/>
                     <Button Content="Backup" Style="{StaticResource FlatButton}"
-                            Background="#FFFFFF18"
                             Command="{Binding BackupCommand}"
                             HorizontalAlignment="Stretch"
                             Margin="0,0,0,16"/>
@@ -87,7 +89,7 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="Dark Mode"
-                                   Foreground="#94A3B8" FontSize="13"
+                                   Foreground="{DynamicResource SidebarTextSekundaerBrush}" FontSize="13"
                                    VerticalAlignment="Center"/>
                         <CheckBox Grid.Column="1"
                                   IsChecked="{Binding IsDarkMode}"
@@ -97,7 +99,7 @@
                     <!-- Status -->
                     <TextBlock x:Name="StatusLabel"
                                Text="{Binding StatusText}"
-                               Foreground="#64748B" FontSize="11"
+                               Foreground="{DynamicResource SidebarStatusTextBrush}" FontSize="11"
                                TextWrapping="Wrap" Margin="0,12,0,0"/>
                 </StackPanel>
             </Grid>
@@ -136,19 +138,31 @@
                         <Setter Property="Template">
                             <Setter.Value>
                                 <ControlTemplate TargetType="TabItem">
-                                    <Border x:Name="TabBorder"
-                                            Padding="{TemplateBinding Padding}"
-                                            Margin="0,0,8,0"
-                                            CornerRadius="8,8,0,0"
-                                            Background="Transparent">
-                                        <ContentPresenter ContentSource="Header"
-                                                          HorizontalAlignment="Center"/>
-                                    </Border>
+                                    <Grid Margin="0,0,8,0">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="*"/>
+                                            <RowDefinition Height="3"/>
+                                        </Grid.RowDefinitions>
+                                        <Border x:Name="TabBorder"
+                                                Grid.Row="0"
+                                                Padding="{TemplateBinding Padding}"
+                                                CornerRadius="8,8,0,0"
+                                                Background="Transparent">
+                                            <ContentPresenter ContentSource="Header"
+                                                              HorizontalAlignment="Center"/>
+                                        </Border>
+                                        <Border x:Name="Akzentbalken"
+                                                Grid.Row="1"
+                                                Background="Transparent"/>
+                                    </Grid>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsSelected" Value="True">
                                             <Setter TargetName="TabBorder"
                                                     Property="Background"
                                                     Value="{DynamicResource KarteHintergrundBrush}"/>
+                                            <Setter TargetName="Akzentbalken"
+                                                    Property="Background"
+                                                    Value="{DynamicResource AkzentGradientBrush}"/>
                                             <Setter Property="Foreground"
                                                     Value="{DynamicResource AkzentBrush}"/>
                                         </Trigger>
@@ -179,6 +193,17 @@
                         </StackPanel>
                     </TabItem.Header>
                     <views:EintragView x:Name="EinnahmenView" Margin="0,8,0,0"/>
+                </TabItem>
+
+                <!-- Tab: Einstellungen -->
+                <TabItem>
+                    <TabItem.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="⚙️ " FontSize="16"/>
+                            <TextBlock Text="Einstellungen"/>
+                        </StackPanel>
+                    </TabItem.Header>
+                    <views:EinstellungenView x:Name="EinstellungenViewControl" Margin="0,8,0,0"/>
                 </TabItem>
             </TabControl>
         </Grid>

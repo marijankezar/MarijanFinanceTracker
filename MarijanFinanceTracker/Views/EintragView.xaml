@@ -2,6 +2,68 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
+    <UserControl.InputBindings>
+        <KeyBinding Key="Z" Modifiers="Control" Command="{Binding UndoCommand}"/>
+        <KeyBinding Key="Y" Modifiers="Control" Command="{Binding RedoCommand}"/>
+    </UserControl.InputBindings>
+
+    <UserControl.Resources>
+        <Style x:Key="DataGridColumnHeaderStyle" TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="{DynamicResource TabelleHeaderBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSekundaerBrush}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Padding" Value="16,10"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+        <Style x:Key="DataGridRowStyle" TargetType="DataGridRow">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaerBrush}"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="MinHeight" Value="44"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Background" Value="{DynamicResource KarteHintergrundBrush}"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <EventSetter Event="MouseEnter" Handler="DataGridRow_MouseEnter"/>
+            <EventSetter Event="MouseLeave" Handler="DataGridRow_MouseLeave"/>
+            <Style.Triggers>
+                <!-- Jeder Wochentag bekommt eine eigene Farbe: Mo-Fr türkis (leicht -> kräftiger),
+                     Sa dezent grün, So kräftiger grün -->
+                <DataTrigger Binding="{Binding Datum.DayOfWeek}" Value="Monday">
+                    <Setter Property="Background" Value="{DynamicResource WochentagMontagBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Datum.DayOfWeek}" Value="Tuesday">
+                    <Setter Property="Background" Value="{DynamicResource WochentagDienstagBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Datum.DayOfWeek}" Value="Wednesday">
+                    <Setter Property="Background" Value="{DynamicResource WochentagMittwochBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Datum.DayOfWeek}" Value="Thursday">
+                    <Setter Property="Background" Value="{DynamicResource WochentagDonnerstagBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Datum.DayOfWeek}" Value="Friday">
+                    <Setter Property="Background" Value="{DynamicResource WochentagFreitagBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Datum.DayOfWeek}" Value="Saturday">
+                    <Setter Property="Background" Value="{DynamicResource WochentagSamstagBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Datum.DayOfWeek}" Value="Sunday">
+                    <Setter Property="Background" Value="{DynamicResource WochentagSonntagBrush}"/>
+                </DataTrigger>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background"
+                            Value="{DynamicResource TabelleAuswahlBrush}"/>
+                </Trigger>
+                <!-- Hervorhebung nach 300ms Maus-Hover (siehe Code-Behind), ohne Animation -->
+                <Trigger Property="Tag" Value="Hover">
+                    <Setter Property="Background" Value="{DynamicResource TabelleHoverBrush}"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource AkzentBrush}"/>
+                    <Setter Property="BorderThickness" Value="4,0,0,0"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -9,40 +71,89 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- Toolbar: Suche + Buttons -->
+        <!-- Toolbar: Suche + Buttons + Zeitraum -->
         <Border Grid.Row="0" Style="{StaticResource KarteStyle}" Margin="0,0,0,16">
             <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
 
-                <!-- Suche -->
-                <TextBox Grid.Column="0"
-                         Style="{StaticResource ModernTextBox}"
-                         Text="{Binding Suchtext, UpdateSourceTrigger=PropertyChanged}"
-                         Tag="Suchen nach Bezeichnung oder Kategorie..."
-                         Margin="0,0,16,0"/>
+                <Grid Grid.Row="0" Margin="0,0,0,14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="220"/>
+                        <ColumnDefinition Width="16"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
 
-                <!-- Aktionsbuttons -->
-                <StackPanel Grid.Column="1" Orientation="Horizontal">
-                    <Button Content="+ Hinzufügen"
-                            Style="{StaticResource FlatButton}"
-                            Command="{Binding HinzufuegenCommand}"
+                    <!-- Eigener Filter: nur Bezeichnung -->
+                    <TextBox Grid.Column="0"
+                             Style="{StaticResource ModernTextBox}"
+                             Text="{Binding BezeichnungFilter, UpdateSourceTrigger=PropertyChanged}"
+                             Tag="Bezeichnung..."/>
+
+                    <!-- Kombinierte Suche -->
+                    <TextBox Grid.Column="2"
+                             Style="{StaticResource ModernTextBox}"
+                             Text="{Binding Suchtext, UpdateSourceTrigger=PropertyChanged}"
+                             Tag="Suchen nach Bezeichnung oder Kategorie..."
+                             Margin="0,0,16,0"/>
+
+                    <!-- Aktionsbuttons -->
+                    <StackPanel Grid.Column="3" Orientation="Horizontal">
+                        <Button Content="+ Hinzufügen"
+                                Style="{StaticResource FlatButton}"
+                                Command="{Binding HinzufuegenCommand}"
+                                Margin="0,0,8,0"/>
+                        <Button Content="↺ Rückgängig"
+                                Style="{StaticResource SecondaryButton}"
+                                Command="{Binding UndoCommand}"
+                                ToolTip="Strg+Z"
+                                Margin="0,0,8,0"/>
+                        <Button Content="↻ Wiederholen"
+                                Style="{StaticResource SecondaryButton}"
+                                Command="{Binding RedoCommand}"
+                                ToolTip="Strg+Y"
+                                Margin="0,0,8,0"/>
+                        <Button Content="⧉ Duplizieren"
+                                Style="{StaticResource SecondaryButton}"
+                                Command="{Binding DuplizierenCommand}"
+                                Margin="0,0,8,0"/>
+                        <Button Content="Löschen"
+                                Style="{StaticResource DangerButton}"
+                                Command="{Binding LoeschenCommand}"
+                                Margin="0,0,8,0"/>
+                        <Button Content="CSV Export"
+                                Style="{StaticResource FlatButton}"
+                                Background="#0D9488"
+                                Command="{Binding ExportierenCommand}"/>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Zeitraum-Filter: standardmäßig aktueller Monat, für ältere Einträge frei wählbar -->
+                <StackPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="Zeitraum:" VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextSekundaerBrush}"
+                               FontSize="13" Margin="0,0,10,0"/>
+                    <DatePicker SelectedDate="{Binding DatumVon}"
+                                Style="{StaticResource ModernDatePicker}"
+                                Width="150" Margin="0,0,8,0"/>
+                    <TextBlock Text="bis" VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextSekundaerBrush}"
+                               FontSize="13" Margin="0,0,8,0"/>
+                    <DatePicker SelectedDate="{Binding DatumBis}"
+                                Style="{StaticResource ModernDatePicker}"
+                                Width="150" Margin="0,0,16,0"/>
+                    <Button Content="Aktueller Monat"
+                            Style="{StaticResource SecondaryButton}"
+                            Command="{Binding AktuellerMonatCommand}"
+                            Padding="14,8"
                             Margin="0,0,8,0"/>
-                    <Button Content="Bearbeiten"
-                            Style="{StaticResource FlatButton}"
-                            Background="{DynamicResource TextSekundaerBrush}"
-                            Command="{Binding BearbeitenCommand}"
-                            Margin="0,0,8,0"/>
-                    <Button Content="Löschen"
-                            Style="{StaticResource DangerButton}"
-                            Command="{Binding LoeschenCommand}"
-                            Margin="0,0,8,0"/>
-                    <Button Content="CSV Export"
-                            Style="{StaticResource FlatButton}"
-                            Background="#059669"
-                            Command="{Binding ExportierenCommand}"/>
+                    <Button Content="Alle anzeigen"
+                            Style="{StaticResource SecondaryButton}"
+                            Command="{Binding AlleAnzeigenCommand}"
+                            Padding="14,8"/>
                 </StackPanel>
             </Grid>
         </Border>
@@ -57,37 +168,17 @@
                       GridLinesVisibility="Horizontal"
                       HorizontalGridLinesBrush="{DynamicResource TrennerBrush}"
                       Background="Transparent"
-                      RowBackground="{DynamicResource KarteHintergrundBrush}"
-                      AlternatingRowBackground="{DynamicResource TabelleZeileAlternativBrush}"
-                      SelectionMode="Single"
+                      SelectionMode="Extended"
+                      SelectionUnit="FullRow"
+                      ClipboardCopyMode="ExcludeHeader"
                       BorderThickness="0"
                       ColumnHeaderStyle="{StaticResource DataGridColumnHeaderStyle}"
                       RowStyle="{StaticResource DataGridRowStyle}"
                       CanUserResizeRows="False"
-                      HeadersVisibility="Column">
-
-                <DataGrid.Resources>
-                    <Style x:Key="DataGridColumnHeaderStyle" TargetType="DataGridColumnHeader">
-                        <Setter Property="Background" Value="{DynamicResource TabelleHeaderBrush}"/>
-                        <Setter Property="Foreground" Value="{DynamicResource TextSekundaerBrush}"/>
-                        <Setter Property="FontWeight" Value="SemiBold"/>
-                        <Setter Property="FontSize" Value="13"/>
-                        <Setter Property="Padding" Value="16,10"/>
-                        <Setter Property="BorderThickness" Value="0"/>
-                    </Style>
-                    <Style x:Key="DataGridRowStyle" TargetType="DataGridRow">
-                        <Setter Property="Foreground" Value="{DynamicResource TextPrimaerBrush}"/>
-                        <Setter Property="FontSize" Value="14"/>
-                        <Setter Property="MinHeight" Value="44"/>
-                        <Setter Property="Cursor" Value="Hand"/>
-                        <Style.Triggers>
-                            <Trigger Property="IsSelected" Value="True">
-                                <Setter Property="Background"
-                                        Value="{DynamicResource TabelleAuswahlBrush}"/>
-                            </Trigger>
-                        </Style.Triggers>
-                    </Style>
-                </DataGrid.Resources>
+                      HeadersVisibility="Column"
+                      ToolTip="Doppelklick zum Bearbeiten · Strg/Umschalt+Klick für Mehrfachauswahl · Strg+C zum Kopieren"
+                      MouseDoubleClick="EintragGrid_MouseDoubleClick"
+                      SelectionChanged="EintragGrid_SelectionChanged">
 
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="Datum" Binding="{Binding DatumFormatiert}"
@@ -96,7 +187,7 @@
                                         Width="90"/>
                     <DataGridTextColumn Header="Bezeichnung" Binding="{Binding Bezeichnung}"
                                         Width="*"/>
-                    <DataGridTextColumn Header="Kategorie" Binding="{Binding Kategorie}"
+                    <DataGridTextColumn Header="Kategorie" Binding="{Binding KategorieAnzeige}"
                                         Width="140"/>
                     <DataGridTextColumn Header="Betrag" Binding="{Binding BetragFormatiert}"
                                         Width="120">

@@ -28,19 +28,14 @@ public partial class MainWindow : Window
         // ViewModels an die Views übergeben
         AusgabenView.SetViewModel(_vm.AusgabenVM);
         EinnahmenView.SetViewModel(_vm.EinnahmenVM);
+        EinstellungenViewControl.Initialisieren(_dataService, () =>
+        {
+            _vm.AusgabenVM.Laden();
+            _vm.EinnahmenVM.Laden();
+        });
 
         // Events verdrahten
         _vm.ThemeGeaendert += isDark => App.WechsleTheme(isDark);
-
-        _vm.KategorienDialogAngefordert += () =>
-        {
-            var dialog = new KategorienDialog(_dataService) { Owner = this };
-            if (dialog.ShowDialog() == true)
-            {
-                _vm.AusgabenVM.Laden();
-                _vm.EinnahmenVM.Laden();
-            }
-        };
 
         _vm.ExportCsvAngefordert += typ => ExportiereCsv(typ);
 

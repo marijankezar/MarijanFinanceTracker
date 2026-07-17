@@ -1,0 +1,71 @@
+<Window x:Class="MarijanFinanceTracker.Views.LoeschenBestaetigenDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Eintrag löschen"
+        Width="420" Height="320"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        Background="{DynamicResource HintergrundBrush}">
+
+    <Grid Margin="28">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" Text="Eintrag wirklich löschen?"
+                   FontSize="18" FontWeight="Bold"
+                   Foreground="{DynamicResource TextPrimaerBrush}"
+                   Margin="0,0,0,4"/>
+
+        <TextBlock Grid.Row="1"
+                   Text="Diese Aktion kann über 'Rückgängig' wieder aufgehoben werden."
+                   FontSize="12"
+                   Foreground="{DynamicResource TextSekundaerBrush}"
+                   TextWrapping="Wrap"
+                   Margin="0,0,0,16"/>
+
+        <Border Grid.Row="2" Style="{StaticResource KarteStyle}" Margin="0,0,0,20">
+            <TextBlock x:Name="EintragInfoText"
+                       FontSize="14"
+                       Foreground="{DynamicResource TextPrimaerBrush}"
+                       TextWrapping="Wrap"/>
+        </Border>
+
+        <TextBlock Grid.Row="3" Text="Zum Bestätigen Lösch-Passwort eingeben:"
+                   FontSize="13" FontWeight="SemiBold"
+                   Foreground="{DynamicResource TextSekundaerBrush}"
+                   Margin="0,0,0,6"/>
+
+        <PasswordBox x:Name="PasswortBox"
+                     Grid.Row="4"
+                     FontSize="14"
+                     Padding="10,8"
+                     Background="{DynamicResource EingabeHintergrundBrush}"
+                     Foreground="{DynamicResource TextPrimaerBrush}"
+                     BorderBrush="{DynamicResource EingabeRahmenBrush}"
+                     BorderThickness="1"
+                     KeyDown="PasswortBox_KeyDown"/>
+
+        <TextBlock x:Name="FehlerText"
+                   Grid.Row="5"
+                   Foreground="{DynamicResource AusgabenBrush}"
+                   FontSize="13" Visibility="Collapsed"
+                   TextWrapping="Wrap"
+                   VerticalAlignment="Top"
+                   Margin="0,8,0,0"/>
+
+        <StackPanel Grid.Row="6" Orientation="Horizontal"
+                    HorizontalAlignment="Right" Margin="0,20,0,0">
+            <Button Content="Abbrechen" Style="{StaticResource SecondaryButton}"
+                    Click="Abbrechen_Click" Margin="0,0,10,0"/>
+            <Button Content="Löschen" Style="{StaticResource DangerButton}"
+                    Click="Loeschen_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>

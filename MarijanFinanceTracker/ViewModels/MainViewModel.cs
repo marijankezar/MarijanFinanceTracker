@@ -41,10 +41,8 @@ public class MainViewModel : BaseViewModel
 
     public ICommand BackupCommand { get; }
     public ICommand BilanzBerechnenCommand { get; }
-    public ICommand KategorienVerwaltenCommand { get; }
 
     public event Action<bool>? ThemeGeaendert;
-    public event Action? KategorienDialogAngefordert;
     public event Action<string>? ExportCsvAngefordert;
 
     public MainViewModel(IDataService dataService)
@@ -61,8 +59,6 @@ public class MainViewModel : BaseViewModel
 
         BackupCommand = new RelayCommand(_ => ErstelleBackup());
         BilanzBerechnenCommand = new RelayCommand(_ => BerechneBilanz());
-        KategorienVerwaltenCommand = new RelayCommand(_ =>
-            KategorienDialogAngefordert?.Invoke());
 
         var settings = dataService.LadeSettings();
         _isDarkMode = settings.Theme == "Dark";
