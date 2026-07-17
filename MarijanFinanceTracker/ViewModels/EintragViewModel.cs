@@ -115,6 +115,10 @@ public class EintragViewModel : BaseViewModel
     public event Action<List<Eintrag>>? ExportAngefordert;
     public event Action<Eintrag, string, Action>? LoeschenBestaetigungAngefordert;
 
+    // Feuert nach jedem Speichern (Hinzufügen/Bearbeiten/Löschen/Duplizieren/Undo/Redo),
+    // damit z.B. die Sidebar-Auswertung in MainViewModel neu berechnet werden kann
+    public event Action? EintraegeGeaendert;
+
     private List<Eintrag> _alleEintraege = [];
     private readonly Stack<List<Eintrag>> _undoStack = new();
     private readonly Stack<List<Eintrag>> _redoStack = new();
@@ -310,6 +314,8 @@ public class EintragViewModel : BaseViewModel
             _dataService.SpeichereAusgaben(_alleEintraege);
         else
             _dataService.SpeichereEinnahmen(_alleEintraege);
+
+        EintraegeGeaendert?.Invoke();
     }
 
     // Vereint Text- und Zeitraum-Filter (Von/Bis) und aktualisiert die angezeigte Liste

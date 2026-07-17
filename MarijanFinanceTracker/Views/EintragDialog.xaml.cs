@@ -92,6 +92,17 @@ public partial class EintragDialog : Window
             return;
         }
 
+        // Exakter Treffer: Kategorie sofort automatisch übernehmen, auch ohne dass ein
+        // Vorschlag aus der Liste angeklickt wird (nur bei neuen Einträgen, damit beim
+        // Bearbeiten keine bewusst gewählte Kategorie überschrieben wird)
+        if (_bestehend == null)
+        {
+            var exakterTreffer = _verlaufIndex.FirstOrDefault(v =>
+                v.Text.Equals(eingabe, StringComparison.OrdinalIgnoreCase));
+            if (exakterTreffer != null)
+                WendeKategorieAn(exakterTreffer.HaeufigsteKategorie);
+        }
+
         var treffer = _verlaufIndex
             .Where(v => !v.Text.Equals(eingabe, StringComparison.OrdinalIgnoreCase)
                      && v.Text.Contains(eingabe, StringComparison.OrdinalIgnoreCase))
@@ -159,15 +170,19 @@ public partial class EintragDialog : Window
         BezeichnungBox.CaretIndex = BezeichnungBox.Text.Length;
         VorschlaegePopup.IsOpen = false;
 
-        if (!string.IsNullOrWhiteSpace(vorschlag.HaeufigsteKategorie))
-        {
-            var passende = (KategorieBox.ItemsSource as IEnumerable<KategorieOption>)?
-                .FirstOrDefault(o => o.RohWert == vorschlag.HaeufigsteKategorie);
-            if (passende != null)
-                KategorieBox.SelectedItem = passende;
-        }
+        WendeKategorieAn(vorschlag.HaeufigsteKategorie);
 
         BezeichnungBox.Focus();
+    }
+
+    private void WendeKategorieAn(string? kategorie)
+    {
+        if (string.IsNullOrWhiteSpace(kategorie)) return;
+
+        var passende = (KategorieBox.ItemsSource as IEnumerable<KategorieOption>)?
+            .FirstOrDefault(o => o.RohWert == kategorie);
+        if (passende != null)
+            KategorieBox.SelectedItem = passende;
     }
 
     private void Speichern_Click(object sender, RoutedEventArgs e)
