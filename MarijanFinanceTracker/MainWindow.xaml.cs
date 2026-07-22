@@ -17,7 +17,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
-        _dataService = new JsonDataService();
+        _dataService = new SqliteDataService();
         _vm = new MainViewModel(_dataService);
         DataContext = _vm;
 
