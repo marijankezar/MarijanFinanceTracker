@@ -198,6 +198,24 @@ public class EintragViewModel : BaseViewModel
         AktualisiereAnsicht();
     }
 
+    // Fügt mehrere Einträge (z.B. aus einem CSV-Import) als einen einzigen
+    // Undo-Schritt hinzu, statt für jede Zeile einzeln
+    public void ImportEintraege(List<Eintrag> neueEintraege)
+    {
+        if (neueEintraege.Count == 0) return;
+
+        SpeichereUndoSnapshot();
+
+        foreach (var eintrag in neueEintraege)
+        {
+            eintrag.Typ = _typ;
+            _alleEintraege.Add(eintrag);
+        }
+
+        Speichern();
+        AktualisiereAnsicht();
+    }
+
     private void EintragHinzufuegen() =>
         EintragDialogAngefordert?.Invoke(null, _typ, Kategorien, _alleEintraege);
 

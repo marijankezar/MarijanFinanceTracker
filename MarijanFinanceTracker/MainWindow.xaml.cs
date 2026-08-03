@@ -1,6 +1,8 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Windows;
+using MarijanFinanceTracker.Models;
 using MarijanFinanceTracker.Services;
 using MarijanFinanceTracker.ViewModels;
 using MarijanFinanceTracker.Views;
@@ -38,6 +40,7 @@ public partial class MainWindow : Window
         _vm.ThemeGeaendert += isDark => App.WechsleTheme(isDark);
 
         _vm.ExportCsvAngefordert += typ => ExportiereCsv(typ);
+        _vm.ImportAngefordert += ImportiereCsv;
 
         // Bilanz-Anzeige aktualisieren
         _vm.PropertyChanged += (_, e) =>
@@ -63,6 +66,65 @@ public partial class MainWindow : Window
         JahresSaldoText.Foreground = b.IsPositiv
             ? (System.Windows.Media.SolidColorBrush)Application.Current.Resources["PositivBrush"]
             : (System.Windows.Media.SolidColorBrush)Application.Current.Resources["NegativBrush"];
+    }
+
+    private void ImportiereCsv()
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Kontoauszug (CSV) importieren",
+            Filter = "CSV-Dateien (*.csv)|*.csv|Alle Dateien (*.*)|*.*"
+        };
+
+        if (dialog.ShowDialog() != true) return;
+
+        var settings = _dataService.LadeSettings();
+        var bekannteEintraege = _dataService.LadeAusgaben()
+            .Concat(_dataService.LadeEinnahmen())
+            .ToList();
+
+        CsvImportErgebnis gelesen;
+        try
+        {
+            gelesen = CsvImportService.LeseCsv(dialog.FileName, bekannteEintraege, settings.Kategorien);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Die Datei konnte nicht gelesen werden:\n{ex.Message}",
+                "Import fehlgeschlagen", MessageBoxButton.OK, MessageBoxImage.Error);
+            return;
+        }
+
+        if (gelesen.Zeilen.Count == 0)
+        {
+            string hinweis = gelesen.Fehler.Count > 0
+                ? "Keine gültigen Zeilen gefunden:\n" + string.Join("\n", gelesen.Fehler)
+                : "Die Datei enthält keine Datenzeilen.";
+            MessageBox.Show(hinweis, "Import", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        var importDialog = new ImportDialog(gelesen.Zeilen, gelesen.Fehler, settings.Kategorien)
+        {
+            Owner = this
+        };
+
+        if (importDialog.ShowDialog() != true || importDialog.Ergebnis == null) return;
+
+        var neueAusgaben = importDialog.Ergebnis
+            .Where(z => z.Typ == EintragTyp.Ausgabe)
+            .Select(z => z.ZuEintrag())
+            .ToList();
+        var neueEinnahmen = importDialog.Ergebnis
+            .Where(z => z.Typ == EintragTyp.Einnahme)
+            .Select(z => z.ZuEintrag())
+            .ToList();
+
+        _vm.AusgabenVM.ImportEintraege(neueAusgaben);
+        _vm.EinnahmenVM.ImportEintraege(neueEinnahmen);
+
+        _vm.StatusText = $"Import: {neueAusgaben.Count} Ausgabe(n), {neueEinnahmen.Count} Einnahme(n) übernommen " +
+                          $"({DateTime.Now:dd.MM.yyyy HH:mm})";
     }
 
     private void ExportiereCsv(string typ)

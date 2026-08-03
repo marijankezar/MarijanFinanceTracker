@@ -70,9 +70,11 @@ public class MainViewModel : BaseViewModel
 
     public ICommand BackupCommand { get; }
     public ICommand BilanzBerechnenCommand { get; }
+    public ICommand ImportCommand { get; }
 
     public event Action<bool>? ThemeGeaendert;
     public event Action<string>? ExportCsvAngefordert;
+    public event Action? ImportAngefordert;
 
     public MainViewModel(IDataService dataService)
     {
@@ -87,9 +89,12 @@ public class MainViewModel : BaseViewModel
             ExportCsvAngefordert?.Invoke("einnahmen");
 
         AusgabenVM.EintraegeGeaendert += AktualisiereKategorieVerteilung;
+        AusgabenVM.EintraegeGeaendert += BerechneBilanz;
+        EinnahmenVM.EintraegeGeaendert += BerechneBilanz;
 
         BackupCommand = new RelayCommand(_ => ErstelleBackup());
         BilanzBerechnenCommand = new RelayCommand(_ => BerechneBilanz());
+        ImportCommand = new RelayCommand(_ => ImportAngefordert?.Invoke());
 
         var settings = dataService.LadeSettings();
         _isDarkMode = settings.Theme == "Dark";

@@ -139,6 +139,11 @@
 
                 <!-- Unterbereich: Aktionen -->
                 <StackPanel Grid.Row="2" Margin="16,16,16,24">
+                    <Button Content="⭳ CSV importieren" Style="{StaticResource FlatButton}"
+                            Command="{Binding ImportCommand}"
+                            HorizontalAlignment="Stretch"
+                            Margin="0,0,0,8"/>
+
                     <Button Content="Backup" Style="{StaticResource FlatButton}"
                             Command="{Binding BackupCommand}"
                             HorizontalAlignment="Stretch"
