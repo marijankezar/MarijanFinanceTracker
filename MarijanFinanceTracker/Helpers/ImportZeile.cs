@@ -2,15 +2,28 @@ using System;
 using System.ComponentModel;
 using System.Globalization;
 using System.Runtime.CompilerServices;
+using System.Windows.Input;
 using MarijanFinanceTracker.Models;
 
 namespace MarijanFinanceTracker.Helpers;
 
-// Eine aus der CSV eingelesene, im Import-Dialog noch bearbeitbare Zeile,
+// Eine aus der CSV/Excel eingelesene, im Import-Dialog noch bearbeitbare Zeile,
 // bevor sie als Eintrag übernommen wird
 public class ImportZeile : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
+
+    // Wird von der Rechtschreibprüfung (nur beim Excel-Import) gesetzt: erlaubt,
+    // den Vorschlag direkt im Grid zu übernehmen, ohne die Bezeichnung manuell abzutippen
+    public ImportZeile()
+    {
+        UebernehmeVorschlagCommand = new RelayCommand(_ =>
+        {
+            if (string.IsNullOrEmpty(BezeichnungVorschlag)) return;
+            Bezeichnung = BezeichnungVorschlag;
+            IstBezeichnungVerdaechtig = false;
+        });
+    }
 
     private bool _istAusgewaehlt;
     private DateTime _datum;
@@ -18,6 +31,8 @@ public class ImportZeile : INotifyPropertyChanged
     private string _betragText = "0,00";
     private EintragTyp _typ;
     private string _kategorie = string.Empty;
+    private bool _istBezeichnungVerdaechtig;
+    private string? _bezeichnungVorschlag;
 
     public bool IstAusgewaehlt
     {
@@ -111,9 +126,37 @@ public class ImportZeile : INotifyPropertyChanged
     public string PartnerIban { get; set; } = string.Empty;
     public string ZahlungsreferenzOderTyp { get; set; } = string.Empty;
 
+    // Herkunftsangaben aus dem Excel-Import (Spalte E bzw. C), rein informativ
+    // im Dialog - werden nicht in Eintrag/DB übernommen (siehe ExcelImportService)
+    public string Zahlungsart { get; set; } = string.Empty;
+    public string ZusatzInfo { get; set; } = string.Empty;
+
     public bool IstDuplikat { get; set; }
+
+    // Wird beim Excel-Import gesetzt, wenn Kategorie-ID/-Name aus der Datei zu
+    // keiner vorhandenen Kategorie passen (siehe ExcelImportService); der CSV-
+    // Import setzt dies nie
     public bool IstUngueltig { get; set; }
     public string UngueltigGrund { get; set; } = string.Empty;
+
+    // Wird nur gesetzt, wenn der Nutzer die Rechtschreibprüfung im Import-Dialog
+    // explizit anstößt (RechtschreibpruefungStarten_Click); vorher/beim CSV-Import
+    // bleiben diese Felder immer false/null. Beide Properties sind reaktiv, damit
+    // bereits sichtbare Tabellenzeilen (Button/Markierung) sich sofort aktualisieren,
+    // auch wenn die Prüfung erst nachträglich läuft.
+    public bool IstBezeichnungVerdaechtig
+    {
+        get => _istBezeichnungVerdaechtig;
+        set => SetProperty(ref _istBezeichnungVerdaechtig, value);
+    }
+
+    public string? BezeichnungVorschlag
+    {
+        get => _bezeichnungVorschlag;
+        set => SetProperty(ref _bezeichnungVorschlag, value);
+    }
+
+    public ICommand UebernehmeVorschlagCommand { get; }
 
     public void SetzeBetrag(decimal betrag)
     {

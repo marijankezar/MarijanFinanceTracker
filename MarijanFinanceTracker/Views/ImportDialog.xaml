@@ -22,8 +22,9 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- Titel -->
-        <TextBlock Grid.Row="0"
+        <!-- Titel (Text wird für CSV/Excel im Code-Behind gesetzt) -->
+        <TextBlock x:Name="TitelText"
+                   Grid.Row="0"
                    Text="CSV-Import prüfen"
                    FontSize="20" FontWeight="Bold"
                    Foreground="{DynamicResource TextPrimaerBrush}"
@@ -48,14 +49,19 @@
                            FontSize="13" FontWeight="SemiBold"
                            Foreground="{DynamicResource AusgabenBrush}"
                            Margin="0,0,0,6"/>
-                <ItemsControl x:Name="FehlerListe">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock Text="{Binding}" FontSize="12"
-                                       Foreground="{DynamicResource TextSekundaerBrush}"/>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                <!-- Höhenbegrenzt + scrollbar: bei vielen Hinweisen (z.B. hunderte
+                     übersprungene Zeilen) darf dieser Bereich nicht den Rest des
+                     Dialogs (Tabelle, Buttons) aus dem sichtbaren Fenster schieben -->
+                <ScrollViewer MaxHeight="110" VerticalScrollBarVisibility="Auto">
+                    <ItemsControl x:Name="FehlerListe">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" FontSize="12"
+                                           Foreground="{DynamicResource TextSekundaerBrush}"/>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
             </StackPanel>
         </Border>
 
@@ -71,7 +77,13 @@
                       SelectionUnit="FullRow"
                       BorderThickness="0"
                       HeadersVisibility="Column"
-                      RowHeaderWidth="0">
+                      RowHeaderWidth="0"
+                      EnableRowVirtualization="True"
+                      EnableColumnVirtualization="True"
+                      VirtualizingPanel.IsVirtualizing="True"
+                      VirtualizingPanel.VirtualizationMode="Recycling"
+                      VirtualizingPanel.IsContainerVirtualizable="True"
+                      ScrollViewer.CanContentScroll="True">
 
                 <DataGrid.Resources>
                     <Style TargetType="DataGridColumnHeader">
@@ -107,9 +119,46 @@
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
+                    <!-- Nur beim Excel-Import belegt (Kategorie aus Datei ohne Zuordnung); beim CSV-Import
+                         ist IstUngueltig immer false, die Spalte bleibt also leer -->
+                    <DataGridTemplateColumn Header="Hinweis" Width="60">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="❗" FontSize="14" HorizontalAlignment="Center"
+                                           Foreground="#F59E0B"
+                                           ToolTip="{Binding UngueltigGrund}"
+                                           Visibility="{Binding IstUngueltig, Converter={StaticResource BoolZuVisConverter}}"/>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
                     <DataGridTextColumn Header="Datum" Binding="{Binding DatumText, UpdateSourceTrigger=LostFocus}" Width="90"/>
                     <DataGridTextColumn Header="Uhrzeit" Binding="{Binding UhrzeitText, UpdateSourceTrigger=LostFocus}" Width="70"/>
-                    <DataGridTextColumn Header="Bezeichnung" Binding="{Binding Bezeichnung, UpdateSourceTrigger=LostFocus}" Width="*"/>
+                    <DataGridTextColumn Header="Bezeichnung" Binding="{Binding Bezeichnung, UpdateSourceTrigger=LostFocus}" Width="*">
+                        <!-- Nur beim Excel-Import belegt (Rechtschreibprüfung); beim CSV-Import ist
+                             IstBezeichnungVerdaechtig immer false, die Zelle bleibt also unverändert -->
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IstBezeichnungVerdaechtig}" Value="True">
+                                        <Setter Property="Foreground" Value="{DynamicResource AusgabenBrush}"/>
+                                        <Setter Property="FontWeight" Value="SemiBold"/>
+                                        <Setter Property="ToolTip" Value="Mögliche Rechtschreibung - siehe Vorschlag-Spalte"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                    <DataGridTemplateColumn Header="Vorschlag" Width="140">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Button Content="{Binding BezeichnungVorschlag, StringFormat='→ {0}'}"
+                                        Command="{Binding UebernehmeVorschlagCommand}"
+                                        Style="{StaticResource SecondaryButton}"
+                                        FontSize="11" Padding="6,2" HorizontalAlignment="Stretch"
+                                        Visibility="{Binding IstBezeichnungVerdaechtig, Converter={StaticResource BoolZuVisConverter}}"/>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
                     <DataGridTextColumn Header="Betrag (€)" Binding="{Binding BetragText, UpdateSourceTrigger=LostFocus}" Width="90">
                         <DataGridTextColumn.ElementStyle>
                             <Style TargetType="TextBlock">
@@ -148,6 +197,10 @@
             </StackPanel>
 
             <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Button x:Name="RechtschreibpruefungBtn"
+                        Content="Rechtschreibung prüfen" Style="{StaticResource SecondaryButton}"
+                        Click="RechtschreibpruefungStarten_Click" Margin="0,0,8,0"
+                        ToolTip="Prüft die Bezeichnungen aller Zeilen und schlägt Korrekturen vor. Läuft nur, wenn du hier klickst; übernommen wird nur, was du je Zeile bestätigst."/>
                 <Button Content="Alle auswählen" Style="{StaticResource SecondaryButton}"
                         Click="AlleAuswaehlen_Click" Margin="0,0,8,0"/>
                 <Button Content="Keine auswählen" Style="{StaticResource SecondaryButton}"

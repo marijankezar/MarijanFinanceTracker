@@ -71,10 +71,13 @@ public class MainViewModel : BaseViewModel
     public ICommand BackupCommand { get; }
     public ICommand BilanzBerechnenCommand { get; }
     public ICommand ImportCommand { get; }
+    public ICommand ImportExcelCommand { get; }
 
     public event Action<bool>? ThemeGeaendert;
     public event Action<string>? ExportCsvAngefordert;
     public event Action? ImportAngefordert;
+    public event Action? ImportExcelAngefordert;
+    public event Action<string>? BackupErstellt;
 
     public MainViewModel(IDataService dataService)
     {
@@ -95,6 +98,7 @@ public class MainViewModel : BaseViewModel
         BackupCommand = new RelayCommand(_ => ErstelleBackup());
         BilanzBerechnenCommand = new RelayCommand(_ => BerechneBilanz());
         ImportCommand = new RelayCommand(_ => ImportAngefordert?.Invoke());
+        ImportExcelCommand = new RelayCommand(_ => ImportExcelAngefordert?.Invoke());
 
         var settings = dataService.LadeSettings();
         _isDarkMode = settings.Theme == "Dark";
@@ -113,8 +117,9 @@ public class MainViewModel : BaseViewModel
 
     private void ErstelleBackup()
     {
-        _dataService.ErstelleBackup();
+        string pfad = _dataService.ErstelleBackup();
         StatusText = $"Backup erstellt: {DateTime.Now:dd.MM.yyyy HH:mm}";
+        BackupErstellt?.Invoke(pfad);
     }
 
     private void BerechneBilanz()

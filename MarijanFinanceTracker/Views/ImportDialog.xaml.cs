@@ -2,7 +2,9 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Text;
+using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Input;
 using MarijanFinanceTracker.Helpers;
 using MarijanFinanceTracker.Models;
 
@@ -14,9 +16,14 @@ public partial class ImportDialog : Window
 
     private readonly ObservableCollection<ImportZeile> _zeilen;
 
-    public ImportDialog(List<ImportZeile> zeilen, List<string> fehler, List<string> kategorien)
+    // quelle steuert nur die Beschriftung (Titel/Fenstertitel); der Default "CSV"
+    // reproduziert exakt den bisherigen Text, damit sich der CSV-Import nicht ändert
+    public ImportDialog(List<ImportZeile> zeilen, List<string> fehler, List<string> kategorien, string quelle = "CSV")
     {
         InitializeComponent();
+
+        Title = $"{quelle} importieren";
+        TitelText.Text = $"{quelle}-Import prüfen";
 
         _zeilen = new ObservableCollection<ImportZeile>(zeilen);
         ZeilenGrid.ItemsSource = _zeilen;
@@ -36,7 +43,11 @@ public partial class ImportDialog : Window
         if (fehler.Count > 0)
         {
             FehlerPanel.Visibility = Visibility.Visible;
-            FehlerListe.ItemsSource = fehler;
+
+            const int maxAnzeige = 50;
+            FehlerListe.ItemsSource = fehler.Count > maxAnzeige
+                ? fehler.Take(maxAnzeige).Append($"... und {fehler.Count - maxAnzeige} weitere").ToList()
+                : fehler;
         }
 
         AktualisiereZusammenfassung();
@@ -66,6 +77,33 @@ public partial class ImportDialog : Window
     {
         foreach (var zeile in _zeilen) zeile.IstAusgewaehlt = false;
         ZeilenGrid.Items.Refresh();
+    }
+
+    // Läuft nur, wenn der Nutzer hier klickt (keine automatische Prüfung beim
+    // Einlesen). Ersetzt nirgends selbstständig eine Bezeichnung - das passiert
+    // ausschließlich, wenn der Nutzer je Zeile den Vorschlag-Button anklickt.
+    private async void RechtschreibpruefungStarten_Click(object sender, RoutedEventArgs e)
+    {
+        RechtschreibpruefungBtn.IsEnabled = false;
+        Mouse.OverrideCursor = Cursors.Wait;
+
+        var zeilenSnapshot = _zeilen.ToList();
+        try
+        {
+            var ergebnisse = await Task.Run(() =>
+                zeilenSnapshot.Select(z => (Zeile: z, Pruefung: RechtschreibPruefer.Pruefe(z.Bezeichnung))).ToList());
+
+            foreach (var (zeile, pruefung) in ergebnisse)
+            {
+                zeile.IstBezeichnungVerdaechtig = pruefung.Verdaechtig;
+                zeile.BezeichnungVorschlag = pruefung.Vorschlag;
+            }
+        }
+        finally
+        {
+            Mouse.OverrideCursor = null;
+            RechtschreibpruefungBtn.IsEnabled = true;
+        }
     }
 
     private void Importieren_Click(object sender, RoutedEventArgs e)

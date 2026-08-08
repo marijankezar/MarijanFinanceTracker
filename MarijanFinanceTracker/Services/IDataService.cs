@@ -12,5 +12,7 @@ public interface IDataService
     void SpeichereEinnahmen(List<Eintrag> eintraege);
     AppSettings LadeSettings();
     void SpeichereSettings(AppSettings settings);
-    void ErstelleBackup();
+    // Gibt den Pfad der erstellten Sicherungsdatei zurück, damit die UI eine
+    // eindeutige Bestätigung anzeigen kann
+    string ErstelleBackup();
 }

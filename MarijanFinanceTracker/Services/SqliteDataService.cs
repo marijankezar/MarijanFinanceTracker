@@ -32,6 +32,17 @@ public class SqliteDataService : IDataService
             UebernehmeVorhandeneJsonDaten(dataFolder, db);
     }
 
+    // Für Tests: eigene, isolierte DB-Datei statt der echten Produktiv-DB im
+    // AppData-Ordner. Keine JSON-Übernahme/Backup-Ordner nötig.
+    public SqliteDataService(string dbPfad)
+    {
+        _dbPfad = dbPfad;
+        _backupFolder = Path.Combine(Path.GetDirectoryName(dbPfad) ?? ".", "Backup");
+
+        using var db = NeuerKontext();
+        db.Database.EnsureCreated();
+    }
+
     private FinanceDbContext NeuerKontext() => new(_dbPfad);
 
     public List<Eintrag> LadeAusgaben() => LadeEintraege(EintragTyp.Ausgabe);
@@ -103,14 +114,17 @@ public class SqliteDataService : IDataService
         db.SaveChanges();
     }
 
-    public void ErstelleBackup()
+    public string ErstelleBackup()
     {
         string zeitstempel = DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss");
         string backupOrdner = Path.Combine(_backupFolder, zeitstempel);
         Directory.CreateDirectory(backupOrdner);
 
+        string zielPfad = Path.Combine(backupOrdner, "financetracker.db");
         if (File.Exists(_dbPfad))
-            File.Copy(_dbPfad, Path.Combine(backupOrdner, "financetracker.db"));
+            File.Copy(_dbPfad, zielPfad);
+
+        return zielPfad;
     }
 
     // Einmalige Übernahme der bisherigen JSON-Daten beim allerersten Start mit der
