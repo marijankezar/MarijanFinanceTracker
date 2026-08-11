@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO.Compression;
 using System.Linq;
 using System.Text.RegularExpressions;
-using ClosedXML.Excel;
+using System.Xml;
+using System.Xml.Linq;
 using MarijanFinanceTracker.Helpers;
 using MarijanFinanceTracker.Models;
 
@@ -18,6 +20,13 @@ public class ExcelImportErgebnis
     public List<string> Fehler { get; } = [];
 }
 
+// Liest gezielt NUR das Tabellenblatt "Ausgaben" direkt aus der xlsx-Zip-Struktur
+// (Streaming per XmlReader), statt die ganze Arbeitsmappe über ClosedXML zu laden.
+// Grund: reale Buchhaltungsdateien haben hier 20+ Tabellenblätter, zehntausende
+// Zeilen und über tausend verschiedene Zellformate - ClosedXMLs vollständiges
+// Objektmodell für die gesamte Datei brauchte dafür mehrere Minuten und wirkte
+// wie ein Einfrieren der App. Diese Variante liest ausschließlich die Rohdaten
+// des einen benötigten Blatts und ignoriert alle anderen Blätter komplett.
 public static class ExcelImportService
 {
     private const string TabName = "Ausgaben";
@@ -30,6 +39,10 @@ public static class ExcelImportService
     // das volle Präfix inkl. Untergruppen-Buchstabe ("1a"). KategorieHelper.Praefix
     // liefert dafür nur die Zahl, daher hier lokal nachgebaut.
     private static readonly Regex VollPraefixRegex = new(@"^(\d+[a-zA-Z]?)\s", RegexOptions.Compiled);
+
+    private static readonly XNamespace Haupt = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+    private static readonly XNamespace Beziehung = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+    private static readonly XNamespace Pakt = "http://schemas.openxmlformats.org/package/2006/relationships";
 
     public static ExcelImportErgebnis LeseExcel(
         string dateipfad,
@@ -50,48 +63,73 @@ public static class ExcelImportService
             .Select(DuplikatSchluessel)
             .ToHashSet();
 
-        using var workbook = new XLWorkbook(dateipfad);
-        var worksheet = workbook.Worksheets.FirstOrDefault(w =>
-            w.Name.Equals(TabName, StringComparison.OrdinalIgnoreCase));
+        using var archiv = ZipFile.OpenRead(dateipfad);
 
-        if (worksheet == null)
+        string? blattPfad = FindeAusgabenBlattPfad(archiv);
+        if (blattPfad == null)
         {
             ergebnis.Fehler.Add($"Das Tabellenblatt \"{TabName}\" wurde in der Datei nicht gefunden.");
             return ergebnis;
         }
 
-        // Nicht jede Datei hat eine Kopfzeile (gewachsene Tabellen beginnen teils
-        // direkt mit Daten in Zeile 1). Nur überspringen, wenn Spalte A der ersten
-        // genutzten Zeile kein gültiges Datum enthält - dann ist es eine Kopfzeile.
-        var alleZeilen = worksheet.RowsUsed().ToList();
-        var datenzeilen = alleZeilen.Count > 0 && !TryLeseDatum(alleZeilen[0].Cell(1), out _)
-            ? alleZeilen.Skip(1).ToList()
-            : alleZeilen;
-
-        foreach (var row in datenzeilen)
+        var blattEintrag = archiv.GetEntry(blattPfad);
+        if (blattEintrag == null)
         {
-            int zeilenNummer = row.RowNumber();
+            ergebnis.Fehler.Add($"Das Tabellenblatt \"{TabName}\" wurde in der Datei nicht gefunden.");
+            return ergebnis;
+        }
+
+        string[]? geteilteTexte = LeseGeteilteTexte(archiv);
+
+        bool ersteZeileGeprueft = false;
+
+        using var stream = blattEintrag.Open();
+        using var xmlReader = XmlReader.Create(stream);
+        xmlReader.MoveToContent();
+
+        // XNode.ReadFrom positioniert den Reader nach dem Einlesen einer Zeile bereits
+        // auf dem nächsten Knoten (i.d.R. die nächste <row>) - ein zusätzliches Read()
+        // in der Schleifenbedingung würde daher jede zweite Zeile überspringen
+        bool hatZeile = xmlReader.ReadToFollowing("row", Haupt.NamespaceName);
+        while (hatZeile)
+        {
+            var zeilenElement = (XElement)XElement.ReadFrom(xmlReader);
+            int zeilenNummer = (int?)zeilenElement.Attribute("r") ?? 0;
+            var zellen = ZellenNachSpalte(zeilenElement);
+
+            hatZeile = xmlReader.NodeType == XmlNodeType.Element && xmlReader.LocalName == "row";
+
+            // Nicht jede Datei hat eine Kopfzeile (gewachsene Tabellen beginnen teils
+            // direkt mit Daten in Zeile 1). Nur überspringen, wenn Spalte A der ersten
+            // gelesenen Zeile kein gültiges Datum enthält - dann ist es eine Kopfzeile.
+            if (!ersteZeileGeprueft)
+            {
+                ersteZeileGeprueft = true;
+                if (!TryLeseDatum(zellen.GetValueOrDefault("A"), geteilteTexte, out _))
+                    continue;
+            }
+
             try
             {
-                if (!TryLeseDatum(row.Cell(1), out var datum))
+                if (!TryLeseDatum(zellen.GetValueOrDefault("A"), geteilteTexte, out var datum))
                 {
                     ergebnis.Fehler.Add($"Zeile {zeilenNummer}: Datum fehlt oder konnte nicht gelesen werden.");
                     continue;
                 }
 
-                string bezeichnung = row.Cell(2).GetString().Trim();
-                string zusatzInfo = row.Cell(3).GetString().Trim();
+                string bezeichnung = (ZellWert(zellen.GetValueOrDefault("B"), geteilteTexte) ?? "").Trim();
+                string zusatzInfo = (ZellWert(zellen.GetValueOrDefault("C"), geteilteTexte) ?? "").Trim();
 
-                if (!TryLeseBetrag(row.Cell(4), out var betrag))
+                if (!TryLeseBetrag(zellen.GetValueOrDefault("D"), geteilteTexte, out var betrag))
                 {
                     ergebnis.Fehler.Add($"Zeile {zeilenNummer}: Betrag fehlt oder konnte nicht gelesen werden.");
                     continue;
                 }
 
-                string zahlungsart = row.Cell(5).GetString().Trim();
-                string kategorieId = row.Cell(6).GetString().Trim();
-                string unterId = row.Cell(7).GetString().Trim();
-                string kategorieName = row.Cell(8).GetString().Trim();
+                string zahlungsart = (ZellWert(zellen.GetValueOrDefault("E"), geteilteTexte) ?? "").Trim();
+                string kategorieId = (ZellWert(zellen.GetValueOrDefault("F"), geteilteTexte) ?? "").Trim();
+                string unterId = (ZellWert(zellen.GetValueOrDefault("G"), geteilteTexte) ?? "").Trim();
+                string kategorieName = (ZellWert(zellen.GetValueOrDefault("H"), geteilteTexte) ?? "").Trim();
 
                 if (string.IsNullOrWhiteSpace(bezeichnung))
                     bezeichnung = "(ohne Bezeichnung)";
@@ -143,30 +181,126 @@ public static class ExcelImportService
         return ergebnis;
     }
 
-    private static bool TryLeseDatum(IXLCell zelle, out DateTime datum)
+    // Findet über workbook.xml + workbook.xml.rels den Zip-internen Pfad des
+    // Tabellenblatts "Ausgaben", ohne die restlichen Blätter anzufassen
+    private static string? FindeAusgabenBlattPfad(ZipArchive archiv)
     {
-        if (zelle.TryGetValue(out datum)) return true;
+        var wbEintrag = archiv.GetEntry("xl/workbook.xml");
+        if (wbEintrag == null) return null;
 
-        string roh = zelle.GetString();
-        if (!string.IsNullOrWhiteSpace(roh) &&
-            DateTime.TryParse(roh, CultureInfo.GetCultureInfo("de-DE"), DateTimeStyles.None, out datum))
-            return true;
+        XDocument wbDoc;
+        using (var wbStream = wbEintrag.Open())
+            wbDoc = XDocument.Load(wbStream);
 
-        datum = default;
-        return false;
+        var blattElement = wbDoc.Root?.Element(Haupt + "sheets")?.Elements(Haupt + "sheet")
+            .FirstOrDefault(s => string.Equals((string?)s.Attribute("name"), TabName,
+                StringComparison.OrdinalIgnoreCase));
+        string? rId = (string?)blattElement?.Attribute(Beziehung + "id");
+        if (rId == null) return null;
+
+        var relsEintrag = archiv.GetEntry("xl/_rels/workbook.xml.rels");
+        if (relsEintrag == null) return null;
+
+        XDocument relsDoc;
+        using (var relsStream = relsEintrag.Open())
+            relsDoc = XDocument.Load(relsStream);
+
+        string? ziel = relsDoc.Root?.Elements(Pakt + "Relationship")
+            .FirstOrDefault(r => (string?)r.Attribute("Id") == rId)
+            ?.Attribute("Target")?.Value;
+        if (ziel == null) return null;
+
+        ziel = ziel.TrimStart('/');
+        return ziel.StartsWith("xl/", StringComparison.OrdinalIgnoreCase) ? ziel : $"xl/{ziel}";
     }
 
-    private static bool TryLeseBetrag(IXLCell zelle, out decimal betrag)
+    // sharedStrings.xml enthält alle Textwerte der Arbeitsmappe einmalig; Zellen
+    // vom Typ "s" referenzieren nur den Index in dieser Liste
+    private static string[]? LeseGeteilteTexte(ZipArchive archiv)
     {
-        if (zelle.TryGetValue(out betrag)) return true;
+        var eintrag = archiv.GetEntry("xl/sharedStrings.xml");
+        if (eintrag == null) return null;
 
-        string roh = zelle.GetString();
-        if (!string.IsNullOrWhiteSpace(roh) &&
-            decimal.TryParse(roh.Replace(",", "."), NumberStyles.Any, CultureInfo.InvariantCulture, out betrag))
-            return true;
+        using var stream = eintrag.Open();
+        var doc = XDocument.Load(stream);
+        return doc.Root?.Elements(Haupt + "si")
+            .Select(si => string.Concat(si.Descendants(Haupt + "t").Select(t => t.Value)))
+            .ToArray();
+    }
 
+    private static Dictionary<string, XElement> ZellenNachSpalte(XElement zeile)
+    {
+        var ergebnis = new Dictionary<string, XElement>();
+        foreach (var zelle in zeile.Elements(Haupt + "c"))
+        {
+            string? zellbezug = (string?)zelle.Attribute("r");
+            if (string.IsNullOrEmpty(zellbezug)) continue;
+
+            string spalte = new(zellbezug.TakeWhile(char.IsLetter).ToArray());
+            if (spalte.Length > 0)
+                ergebnis[spalte] = zelle;
+        }
+        return ergebnis;
+    }
+
+    // Löst den Rohwert einer Zelle auf: geteilter Text (t="s"), Inline-String
+    // (t="inlineStr") oder direkter Wert (Zahl/Text/Formel-Ergebnis)
+    private static string? ZellWert(XElement? zelle, string[]? geteilteTexte)
+    {
+        if (zelle == null) return null;
+
+        string? typ = (string?)zelle.Attribute("t");
+        if (typ == "inlineStr")
+            return zelle.Element(Haupt + "is")?.Element(Haupt + "t")?.Value;
+
+        string? roh = zelle.Element(Haupt + "v")?.Value;
+        if (roh == null) return null;
+
+        if (typ == "s" && geteilteTexte != null &&
+            int.TryParse(roh, NumberStyles.Any, CultureInfo.InvariantCulture, out int index) &&
+            index >= 0 && index < geteilteTexte.Length)
+            return geteilteTexte[index];
+
+        return roh;
+    }
+
+    private static bool TryLeseDatum(XElement? zelle, string[]? geteilteTexte, out DateTime datum)
+    {
+        datum = default;
+        if (zelle == null) return false;
+
+        string? typ = (string?)zelle.Attribute("t");
+        string? wert = ZellWert(zelle, geteilteTexte);
+        if (string.IsNullOrWhiteSpace(wert)) return false;
+
+        // Numerische Zellen ohne Typangabe (Standardfall) bzw. t="n" enthalten die
+        // Excel-Datumsseriennummer; FromOADate rechnet identisch zu Excels eigenem
+        // 1900-Datumssystem inkl. dessen bekanntem Schaltjahresfehler um
+        if (typ is null or "n" &&
+            double.TryParse(wert, NumberStyles.Any, CultureInfo.InvariantCulture, out double seriell))
+        {
+            try
+            {
+                datum = DateTime.FromOADate(seriell);
+                return true;
+            }
+            catch (ArgumentException)
+            {
+                // Fällt durch auf den Text-Parsing-Versuch unten
+            }
+        }
+
+        return DateTime.TryParse(wert, CultureInfo.GetCultureInfo("de-DE"), DateTimeStyles.None, out datum);
+    }
+
+    private static bool TryLeseBetrag(XElement? zelle, string[]? geteilteTexte, out decimal betrag)
+    {
         betrag = 0;
-        return false;
+        string? wert = ZellWert(zelle, geteilteTexte);
+        if (string.IsNullOrWhiteSpace(wert)) return false;
+
+        return decimal.TryParse(wert.Replace(",", "."), NumberStyles.Any,
+            CultureInfo.InvariantCulture, out betrag);
     }
 
     // Baut aus Kategorie-ID (Spalte F) + Unterkategorie-ID (Spalte G) das interne
